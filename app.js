@@ -1,36 +1,85 @@
 
 /* ==========================================
    RICKS ANIMATION TOOLKIT
-   Main Application Controller
+   Interactive Editor Controller v2
    ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
   const engine = window.ricksAnimation;
-
-  if (!engine) {
-    console.error("Animation engine not found.");
-    return;
-  }
-
   const $ = id => document.getElementById(id);
 
-  const canvas = $("animationCanvas");
-
-  if (!canvas) {
-    console.error("Canvas element not found.");
+  if (!engine || !$("animationCanvas")) {
+    console.error("Ricks Toolkit engine or canvas missing.");
     return;
   }
 
   engine.init("animationCanvas");
 
   let selectedCharacter = null;
-  let characterCount = 0;
+  let activeTool = "characters";
 
   const characterList = $("characterList");
   const status = $("statusText");
+  const canvas = $("animationCanvas");
 
-  function updateStatus(message) {
-    if (status) status.textContent = message;
+  // Create an interactive tool panel.
+  const panel = document.createElement("div");
+  panel.id = "toolPanel";
+  panel.style.cssText = `
+    margin-top:15px;
+    padding:12px;
+    border:1px solid #29354b;
+    border-radius:10px;
+    background:#192236;
+    color:#edf2ff;
+  `;
+
+  const sidebar = document.querySelector(".sidebar");
+  const tools = document.querySelector(".tool-list");
+
+  if (tools) tools.after(panel);
+
+  function message(text) {
+    if (status) status.textContent = text;
+  }
+
+  function selected() {
+    return engine.getCharacter(selectedCharacter);
+  }
+
+  function makeButton(text, action) {
+    const button = document.createElement("button");
+    button.textContent = text;
+    button.style.cssText = "width:100%;margin:5px 0;";
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  function makeLabel(text) {
+    const label = document.createElement("label");
+    label.textContent = text;
+    label.style.cssText = "display:block;margin:12px 0 5px;";
+    return label;
+  }
+
+  function makeRange(labelText, id, min, max, value, step, callback) {
+    panel.appendChild(makeLabel(labelText));
+
+    const input = document.createElement("input");
+    input.type = "range";
+    input.id = id;
+    input.min = min;
+    input.max = max;
+    input.step = step;
+    input.value = value;
+    input.style.width = "100%";
+
+    input.addEventListener("input", () => {
+      callback(Number(input.value));
+    });
+
+    panel.appendChild(input);
+    return input;
   }
 
   function refreshCharacters() {
@@ -39,186 +88,299 @@ document.addEventListener("DOMContentLoaded", () => {
     characterList.innerHTML = "";
 
     engine.characters.forEach((character, index) => {
-      const card = document.createElement("button");
-      card.className = "character-card";
-      card.textContent = `Character ${index + 1}`;
+      const button = document.createElement("button");
 
-      if (selectedCharacter === character.id) {
-        card.classList.add("active");
+      button.className = "character-card";
+      button.textContent = `🎭 Character ${index + 1}`;
+      button.style.width = "100%";
+
+      if (character.id === selectedCharacter) {
+        button.classList.add("active");
       }
 
-      card.addEventListener("click", () => {
+      button.addEventListener("click", () => {
         selectedCharacter = character.id;
         refreshCharacters();
-        updateStatus(`Selected Character ${index + 1}`);
+        message(`Selected Character ${index + 1}`);
       });
 
-      characterList.appendChild(card);
+      characterList.appendChild(button);
     });
   }
 
-  function getSelected() {
-    return engine.getCharacter(selectedCharacter);
-  }
+  function renderTool(name) {
+    activeTool = name;
+    panel.innerHTML = "";
 
-  // Add a character
-  $("addCharacter")?.addEventListener("click", () => {
-    const character = engine.addCharacter({
-      x: canvas.clientWidth / 2 + characterCount * 15,
-      y: canvas.clientHeight / 2,
-      color: "#f2c18d",
-      bodyColor: "#4f8cff"
+    document.querySelectorAll(".tool-button").forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.tool === name
+      );
     });
 
-    characterCount++;
-    selectedCharacter = character.id;
+    if (name === "characters") {
+      panel.appendChild(makeLabel("CHARACTER MANAGEMENT"));
 
-    refreshCharacters();
-    updateStatus("New character added");
-  });
+      panel.appendChild(makeButton("+ Add Character", () => {
+        const character = engine.addCharacter({
+          x: canvas.clientWidth / 2,
+          y: canvas.clientHeight / 2,
+          color: "#f2c18d",
+          bodyColor: "#7864ee"
+        });
 
-  // Delete selected character
-  $("deleteCharacter")?.addEventListener("click", () => {
-    if (!selectedCharacter) {
-      updateStatus("Select a character first");
-      return;
+        selectedCharacter = character.id;
+        refreshCharacters();
+        message("Character created");
+      }));
+
+      panel.appendChild(makeButton("Delete Selected", () => {
+        if (!selectedCharacter) {
+          message("Select a character first");
+          return;
+        }
+
+        engine.removeCharacter(selectedCharacter);
+        selectedCharacter = null;
+        refreshCharacters();
+        message("Character deleted");
+      }));
+
+      panel.appendChild(makeLabel("CHARACTER EXPRESSION"));
+
+      const expression = document.createElement("select");
+
+      [
+        ["normal", "Normal"],
+        ["happy", "Happy"],
+        ["sad", "Sad"]
+      ].forEach(([value, text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        expression.appendChild(option);
+      });
+
+      expression.addEventListener("change", () => {
+        if (!selectedCharacter) return;
+        engine.setExpression(selectedCharacter, expression.value);
+      });
+
+      panel.appendChild(expression);
     }
 
-    engine.removeCharacter(selectedCharacter);
-    selectedCharacter = null;
+    if (name === "animation") {
+      panel.appendChild(makeLabel("ANIMATION PRESETS"));
 
-    refreshCharacters();
-    updateStatus("Character deleted");
+      const movement = document.createElement("select");
+
+      [
+        ["idle", "Idle / Breathing"],
+        ["walk", "Walking"],
+        ["wave", "Waving"]
+      ].forEach(([value, text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        movement.appendChild(option);
+      });
+
+      movement.addEventListener("change", () => {
+        if (!selectedCharacter) {
+          message("Select a character first");
+          return;
+        }
+
+        engine.setMovement(selectedCharacter, movement.value);
+        message("Animation preset changed");
+      });
+
+      panel.appendChild(movement);
+
+      panel.appendChild(makeLabel("PLAYBACK"));
+
+      panel.appendChild(makeButton("▶ Play Animation", () => {
+        engine.play();
+        message("Animation playing");
+      }));
+
+      panel.appendChild(makeButton("Ⅱ Pause Animation", () => {
+        engine.pause();
+        message("Animation paused");
+      }));
+
+      panel.appendChild(makeButton("↺ Reset Animation", () => {
+        engine.reset();
+        message("Animation reset");
+      }));
+
+      makeRange(
+        "Animation Speed",
+        "toolSpeed",
+        0.1,
+        3,
+        engine.speed,
+        0.1,
+        value => {
+          engine.setSpeed(value);
+          message(`Animation speed: ${value}x`);
+        }
+      );
+    }
+
+    if (name === "camera") {
+      panel.appendChild(makeLabel("CAMERA CONTROLS"));
+
+      makeRange(
+        "Camera Zoom",
+        "toolZoom",
+        0.5,
+        2,
+        engine.zoom,
+        0.1,
+        value => {
+          engine.setZoom(value);
+          message(`Camera zoom: ${value}x`);
+        }
+      );
+
+      makeRange(
+        "Camera Rotation",
+        "toolRotation",
+        -180,
+        180,
+        engine.rotation,
+        5,
+        value => {
+          engine.setRotation(value);
+          message(`Camera rotation: ${value}°`);
+        }
+      );
+
+      panel.appendChild(makeButton("Reset Camera", () => {
+        engine.setZoom(1);
+        engine.setRotation(0);
+
+        $("toolZoom").value = 1;
+        $("toolRotation").value = 0;
+
+        message("Camera reset");
+      }));
+    }
+  }
+
+  // Connect the three sidebar tools.
+  document.querySelectorAll(".tool-button").forEach((button, index) => {
+    const names = ["characters", "animation", "camera"];
+
+    button.dataset.tool = names[index];
+
+    button.addEventListener("click", () => {
+      renderTool(names[index]);
+    });
   });
 
-  // Playback
+  // Top toolbar controls.
   $("playButton")?.addEventListener("click", () => {
     engine.play();
-    updateStatus("Animation playing");
+    message("Playing");
   });
 
   $("pauseButton")?.addEventListener("click", () => {
     engine.pause();
-    updateStatus("Animation paused");
+    message("Paused");
   });
 
   $("resetButton")?.addEventListener("click", () => {
     engine.reset();
-    updateStatus("Animation reset");
+    message("Animation reset");
   });
 
-  // 2D / 3D mode
   $("mode2D")?.addEventListener("click", () => {
     engine.setMode("2D");
     $("mode2D").classList.add("active");
     $("mode3D")?.classList.remove("active");
-    updateStatus("2D mode selected");
+    message("2D mode");
   });
 
   $("mode3D")?.addEventListener("click", () => {
     engine.setMode("3D");
     $("mode3D").classList.add("active");
     $("mode2D")?.classList.remove("active");
-    updateStatus("3D-style preview selected");
+    message("3D-style preview mode");
   });
 
-  // Speed control
   $("speedControl")?.addEventListener("input", event => {
     engine.setSpeed(Number(event.target.value));
-
     if ($("speedValue")) {
-      $("speedValue").textContent =
-        `${Number(event.target.value).toFixed(1)}x`;
+      $("speedValue").textContent = `${event.target.value}x`;
     }
   });
 
-  // Zoom control
   $("zoomControl")?.addEventListener("input", event => {
     engine.setZoom(Number(event.target.value));
-
     if ($("zoomValue")) {
-      $("zoomValue").textContent =
-        `${Number(event.target.value).toFixed(1)}x`;
+      $("zoomValue").textContent = `${event.target.value}x`;
     }
   });
 
-  // Camera rotation
   $("rotationControl")?.addEventListener("input", event => {
     engine.setRotation(Number(event.target.value));
-
     if ($("rotationValue")) {
-      $("rotationValue").textContent =
-        `${event.target.value}°`;
+      $("rotationValue").textContent = `${event.target.value}°`;
     }
   });
 
-  // Movement presets
   $("movementControl")?.addEventListener("change", event => {
-    if (!selectedCharacter) return;
-
-    engine.setMovement(
-      selectedCharacter,
-      event.target.value
-    );
-
-    updateStatus("Movement updated");
+    if (selectedCharacter) {
+      engine.setMovement(selectedCharacter, event.target.value);
+    }
   });
 
-  // Facial expressions
   $("expressionControl")?.addEventListener("change", event => {
-    if (!selectedCharacter) return;
-
-    engine.setExpression(
-      selectedCharacter,
-      event.target.value
-    );
-
-    updateStatus("Expression updated");
+    if (selectedCharacter) {
+      engine.setExpression(selectedCharacter, event.target.value);
+    }
   });
 
-  // Character colour
   $("characterColor")?.addEventListener("input", event => {
-    const character = getSelected();
+    const character = selected();
     if (!character) return;
-
     character.color = event.target.value;
     engine.draw();
   });
 
-  // Body colour
   $("bodyColor")?.addEventListener("input", event => {
-    const character = getSelected();
+    const character = selected();
     if (!character) return;
-
     character.bodyColor = event.target.value;
     engine.draw();
   });
 
-  // Export image
   $("exportImage")?.addEventListener("click", () => {
     engine.exportImage();
-    updateStatus("Scene image exported");
+    message("PNG exported");
   });
 
-  // Export project JSON
   $("exportProject")?.addEventListener("click", () => {
-    const data = engine.exportScene();
-    const blob = new Blob([data], {
+    const blob = new Blob([engine.exportScene()], {
       type: "application/json"
     });
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-
     link.href = url;
     link.download = "ricks-animation-project.json";
     link.click();
-
     URL.revokeObjectURL(url);
-    updateStatus("Project exported");
+    message("Project exported");
   });
 
-  // Import project JSON
+  $("importProjectButton")?.addEventListener("click", () => {
+    $("importProject")?.click();
+  });
+
   $("importProject")?.addEventListener("change", event => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -226,14 +388,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const reader = new FileReader();
 
     reader.onload = () => {
-      const success = engine.importScene(reader.result);
-
-      if (success) {
+      if (engine.importScene(reader.result)) {
         selectedCharacter = engine.characters[0]?.id ?? null;
         refreshCharacters();
-        updateStatus("Project imported successfully");
+        message("Project imported");
       } else {
-        updateStatus("Could not import project");
+        message("Import failed");
       }
     };
 
@@ -241,37 +401,36 @@ document.addEventListener("DOMContentLoaded", () => {
     event.target.value = "";
   });
 
-  // Click canvas to select and move characters
+  // Canvas character selection.
   canvas.addEventListener("click", event => {
     const rect = canvas.getBoundingClientRect();
-
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
 
-    const character = [...engine.characters]
-      .reverse()
-      .find(item => {
-        return Math.abs(item.x - x) < 40 &&
-               Math.abs(item.y - y) < 90;
-      });
+    const character = [...engine.characters].reverse().find(item =>
+      Math.abs(item.x - x) < 40 &&
+      Math.abs(item.y - y) < 90
+    );
 
     if (character) {
       selectedCharacter = character.id;
       refreshCharacters();
-      updateStatus("Character selected");
+      message("Character selected");
     }
   });
 
-  // Initial character
-  const initialCharacter = engine.addCharacter({
+  // Initial character.
+  const character = engine.addCharacter({
     x: canvas.clientWidth / 2,
     y: canvas.clientHeight / 2,
-    color: "#f0bd8d",
+    color: "#f2c18d",
     bodyColor: "#7864ee"
   });
 
-  selectedCharacter = initialCharacter.id;
-  refreshCharacters();
+  selectedCharacter = character.id;
 
-  updateStatus("Ricks Animation Toolkit ready");
+  refreshCharacters();
+  renderTool("characters");
+  message("Ricks Animation Toolkit ready");
+
 });
