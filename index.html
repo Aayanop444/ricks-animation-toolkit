@@ -2,640 +2,289 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ricks Animation Toolkit</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<style>
-:root {
-  --bg:#0b0e14;
-  --panel:#141923;
-  --border:#293243;
-  --accent:#8b75ff;
-  --text:#f4f5fa;
-  --muted:#9ba5b5;
-}
-* {box-sizing:border-box}
-body {
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:Inter,Arial,sans-serif;
-}
-button,select,input {font:inherit}
-button {
-  cursor:pointer;color:white;background:#222b3b;
-  border:1px solid var(--border);border-radius:8px;
-  padding:9px 13px;
-}
-button:hover {border-color:var(--accent)}
-button.active,.primary {
-  background:var(--accent);border-color:var(--accent);
-}
-header {
-  height:62px;padding:0 20px;display:flex;
-  align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--border);
-}
-.brand {font-size:17px;font-weight:800;letter-spacing:1px}
-.brand span {color:var(--accent)}
-.layout {
-  display:grid;grid-template-columns:210px 1fr 235px;
-  min-height:calc(100vh - 62px);
-}
-.panel {background:var(--panel);padding:17px}
-.left {border-right:1px solid var(--border)}
-.right {border-left:1px solid var(--border)}
-h3 {font-size:13px;color:var(--muted);margin:7px 0 16px}
-.section {margin-bottom:25px}
-.tool {
-  display:block;width:100%;text-align:left;
-  margin-bottom:8px;
-}
-.workspace {padding:18px;min-width:0}
-.tabs {display:flex;gap:8px;margin-bottom:15px}
-.stage {
-  background:#080b11;border:1px solid var(--border);
-  border-radius:12px;overflow:hidden;position:relative;
-  height:min(65vh,570px);min-height:320px;
-}
-.stage canvas {
-  width:100%;height:100%;display:block;
-}
-.stage-label {
-  position:absolute;top:12px;left:12px;
-  color:#cbd2e0;font-size:11px;
-  background:#141923dd;padding:7px 10px;border-radius:6px;
-}
-.controls {
-  display:flex;flex-wrap:wrap;gap:10px;
-  align-items:center;margin:14px 0;
-}
-.timeline {
-  padding:15px;background:var(--panel);
-  border:1px solid var(--border);border-radius:10px;
-}
-input[type=range] {width:100%;accent-color:var(--accent)}
-.control-group {margin-bottom:18px}
-.control-group label {
-  display:flex;justify-content:space-between;
-  color:var(--muted);font-size:12px;margin-bottom:9px;
-}
-select {
-  background:#222b3b;color:white;
-  padding:9px;border:1px solid var(--border);
-  border-radius:7px;width:100%;
-}
-small {color:var(--muted)}
-.status {font-size:11px;color:#9da8b9}
-@media(max-width:850px) {
-  .layout {grid-template-columns:1fr}
-  .left,.right {border:0;border-bottom:1px solid var(--border)}
-  .panel {padding:12px}
-  .stage {height:420px}
-}
-</style>
+  <title>Ricks Animation Toolkit</title>
+
+  <link rel="stylesheet" href="editor.css">
+
+  <style>
+    .character-card.active {
+      border-color: var(--accent);
+      background: #292447;
+    }
+
+    .timeline-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 3px;
+    }
+
+    .section {
+      margin-bottom: 25px;
+    }
+
+    .section button {
+      margin-top: 8px;
+    }
+
+    .full {
+      width: 100%;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .color-row input {
+      height: 38px;
+      padding: 3px;
+    }
+
+    #statusText {
+      color: var(--green);
+      font-size: 12px;
+    }
+  </style>
 </head>
 
 <body>
-<header>
-  <div class="brand">RICKS <span>ANIMATION TOOLKIT</span></div>
-  <div class="status" id="status">Ready · v1.0</div>
-</header>
-
-<div class="layout">
-
-<aside class="panel left">
-  <h3>WORKSPACE</h3>
-  <div class="section">
-    <button class="tool active" id="twoD">▣ 2D Animation</button>
-    <button class="tool" id="threeD">◇ 3D Animation</button>
-  </div>
-
-  <h3>ANIMATION TOOLS</h3>
-  <div class="section">
-    <button class="tool" data-preset="idle">Idle</button>
-    <button class="tool" data-preset="walk">Walk</button>
-    <button class="tool" data-preset="wave">Wave</button>
-    <button class="tool" data-preset="jump">Jump</button>
-  </div>
-
-  <h3>PROJECT</h3>
-  <div class="section">
-    <button class="tool" id="save">Save Project</button>
-    <button class="tool" id="load">Load Project</button>
-    <button class="tool" id="export">Export PNG</button>
-  </div>
-</aside>
-
-<main class="workspace">
-  <div class="tabs">
-    <button id="tab2" class="active">2D View</button>
-    <button id="tab3">3D View</button>
-  </div>
-
-  <div class="stage">
-    <canvas id="canvas2d"></canvas>
-    <div class="stage-label" id="stageLabel">2D VIEWPORT</div>
-  </div>
-
-  <div class="controls">
-    <button id="play" class="primary">▶ Play</button>
-    <button id="reset">↺ Reset</button>
-    <button id="stop">■ Stop</button>
-    <small id="time">0.00s</small>
-  </div>
-
-  <div class="timeline">
-    <h3>ANIMATION TIMELINE</h3>
-    <input id="timeline" type="range" min="0" max="10" step=".01" value="0">
-    <small>0 seconds — 10 seconds</small>
-  </div>
-</main>
-
-<aside class="panel right">
-  <h3>PROPERTIES</h3>
-
-  <div class="control-group">
-    <label>Animation Speed <span id="speedValue">1.0x</span></label>
-    <input id="speed" type="range" min=".2" max="3" step=".1" value="1">
-  </div>
-
-  <div class="control-group">
-    <label>Camera Zoom <span id="zoomValue">1.0x</span></label>
-    <input id="zoom" type="range" min=".5" max="2" step=".1" value="1">
-  </div>
-
-  <div class="control-group">
-    <label>Camera Rotation <span id="rotationValue">0°</span></label>
-    <input id="rotation" type="range" min="-180" max="180" value="0">
-  </div>
-
-  <div class="control-group">
-    <label>Character Color</label>
-    <input id="color" type="color" value="#8b75ff">
-  </div>
-
-  <div class="control-group">
-    <label>Animation Preset</label>
-    <select id="preset">
-      <option value="idle">Idle</option>
-      <option value="walk">Walk</option>
-      <option value="wave">Wave</option>
-      <option value="jump">Jump</option>
-    </select>
-  </div>
-
-  <div class="control-group">
-    <label>Character Position</label>
-    <input id="position" type="range" min="-150" max="150" value="0">
-  </div>
-
-  <h3>ABOUT</h3>
-  <small>
-    Ricks Animation Toolkit is an experimental
-    browser-based 2D and 3D animation editor.
-    More features are under development.
-  </small>
-</aside>
-
-</div>
-
-<script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-
-const $ = id => document.getElementById(id);
-
-let mode = '2d';
-let playing = false;
-let elapsed = 0;
-let speed = 1;
-let zoom = 1;
-let rotation = 0;
-let position = 0;
-let preset = 'idle';
-let color = '#8b75ff';
-let lastTime = performance.now();
-
-const canvas = $('canvas2d');
-const ctx = canvas.getContext('2d');
-
-function resize2D() {
-  const rect = canvas.getBoundingClientRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-window.addEventListener('resize',resize2D);
-
-function draw2D(t) {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  ctx.clearRect(0,0,w,h);
-
-  ctx.fillStyle = '#101722';
-  ctx.fillRect(0,0,w,h);
-
-  // Grid
-  ctx.strokeStyle = '#263142';
-  ctx.lineWidth = 1;
-  for(let x=0;x<w;x+=40) {
-    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();
-  }
-  for(let y=0;y<h;y+=40) {
-    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
-  }
-
-  ctx.save();
-  ctx.translate(w/2 + position,h/2);
-  ctx.scale(zoom,zoom);
-  ctx.rotate(rotation*Math.PI/180);
-
-  let swing = preset==='walk' ? Math.sin(t*5)*.5 : 0;
-  let jump = preset==='jump' ? Math.abs(Math.sin(t*2))*35 : 0;
-  let wave = preset==='wave' ? Math.sin(t*4)*.7 : 0;
-  let bob = preset==='idle' ? Math.sin(t*2)*3 : 0;
-
-  ctx.translate(0,-jump+bob);
-
-  // Shadow
-  ctx.fillStyle='#0008';
-  ctx.beginPath();
-  ctx.ellipse(0,112,42,10,0,0,Math.PI*2);
-  ctx.fill();
-
-  // Legs
-  ctx.strokeStyle=color;
-  ctx.lineWidth=15;
-  ctx.lineCap='round';
-
-  ctx.beginPath();
-  ctx.moveTo(-12,48);
-  ctx.lineTo(-15+swing*25,98);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(12,48);
-  ctx.lineTo(15-swing*25,98);
-  ctx.stroke();
-
-  // Body
-  ctx.fillStyle=color;
-  ctx.beginPath();
-  ctx.roundRect(-23,-28,46,82,13);
-  ctx.fill();
-
-  // Arms
-  ctx.strokeStyle='#e7bd9c';
-  ctx.lineWidth=11;
-
-  ctx.beginPath();
-  ctx.moveTo(-22,-17);
-  ctx.lineTo(-40+swing*20,25);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(22,-17);
-  ctx.lineTo(40,25-wave*28);
-  ctx.lineTo(42+wave*25,-12-wave*20);
-  ctx.stroke();
-
-  // Head
-  ctx.fillStyle='#e7bd9c';
-  ctx.beginPath();
-  ctx.arc(0,-52,25,0,Math.PI*2);
-  ctx.fill();
-
-  // Hair
-  ctx.fillStyle='#292536';
-  ctx.beginPath();
-  ctx.arc(0,-60,25,Math.PI,Math.PI*2);
-  ctx.fill();
-
-  // Eyes
-  ctx.fillStyle='#292536';
-  ctx.beginPath();
-  ctx.arc(-9,-53,2.5,0,Math.PI*2);
-  ctx.arc(9,-53,2.5,0,Math.PI*2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-let renderer, scene, camera, character;
-let head, body, leftArm, rightArm, leftLeg, rightLeg;
-
-function createPart(geometry,material,x,y,z,parent) {
-  const mesh = new THREE.Mesh(geometry,material);
-  mesh.position.set(x,y,z);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function init3D() {
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color('#101722');
-
-  camera = new THREE.PerspectiveCamera(
-    45,1,.1,100
-  );
-  camera.position.set(0,1.8,6);
-
-  renderer = new THREE.WebGLRenderer({
-    antialias:true,alpha:false
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  renderer.domElement.style.width='100%';
-  renderer.domElement.style.height='100%';
-  renderer.domElement.style.display='block';
-
-  const stage = document.querySelector('.stage');
-  stage.appendChild(renderer.domElement);
-
-  scene.add(new THREE.HemisphereLight(0xffffff,0x34405a,2));
-
-  const light = new THREE.DirectionalLight(0xffffff,3);
-  light.position.set(3,6,5);
-  light.castShadow = true;
-  scene.add(light);
-
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(30,30),
-    new THREE.MeshStandardMaterial({color:0x202b3a})
-  );
-  floor.rotation.x=-Math.PI/2;
-  floor.position.y=-1.3;
-  floor.receiveShadow=true;
-  scene.add(floor);
-
-  const material = new THREE.MeshStandardMaterial({
-    color:color,roughness:.55
-  });
-  const skin = new THREE.MeshStandardMaterial({
-    color:0xe7bd9c
-  });
-  const dark = new THREE.MeshStandardMaterial({
-    color:0x292536
-  });
-
-  character = new THREE.Group();
-  scene.add(character);
-
-  body = createPart(
-    new THREE.CapsuleGeometry(.38,.75,5,12),
-    material,0,0,0,character
-  );
-
-  head = createPart(
-    new THREE.SphereGeometry(.32,24,24),
-    skin,0,.88,0,character
-  );
-
-  createPart(
-    new THREE.SphereGeometry(.33,24,16),
-    dark,0,1.03,-.04,character
-  );
-
-  leftArm = new THREE.Group();
-  leftArm.position.set(-.43,.35,0);
-  character.add(leftArm);
-  createPart(
-    new THREE.CapsuleGeometry(.105,.58,4,10),
-    skin,0,-.35,0,leftArm
-  );
-
-  rightArm = new THREE.Group();
-  rightArm.position.set(.43,.35,0);
-  character.add(rightArm);
-  createPart(
-    new THREE.CapsuleGeometry(.105,.58,4,10),
-    skin,0,-.35,0,rightArm
-  );
-
-  leftLeg = new THREE.Group();
-  leftLeg.position.set(-.19,-.55,0);
-  character.add(leftLeg);
-  createPart(
-    new THREE.CapsuleGeometry(.13,.55,4,10),
-    dark,0,-.4,0,leftLeg
-  );
-
-  rightLeg = new THREE.Group();
-  rightLeg.position.set(.19,-.55,0);
-  character.add(rightLeg);
-  createPart(
-    new THREE.CapsuleGeometry(.13,.55,4,10),
-    dark,0,-.4,0,rightLeg
-  );
-
-  resize3D();
-}
-
-function resize3D() {
-  if(!renderer) return;
-  const stage=document.querySelector('.stage');
-  const w=stage.clientWidth;
-  const h=stage.clientHeight;
-  renderer.setSize(w,h,false);
-  camera.aspect=w/h;
-  camera.updateProjectionMatrix();
-}
-
-function draw3D(t) {
-  if(!renderer) return;
-
-  const swing = preset==='walk' ? Math.sin(t*5)*.65 : 0;
-  const wave = preset==='wave' ? Math.sin(t*4)*.8 : 0;
-  const jump = preset==='jump' ? Math.abs(Math.sin(t*2))*.6 : 0;
-  const bob = preset==='idle' ? Math.sin(t*2)*.025 : 0;
-
-  character.position.set(position/100, jump+bob,0);
-  character.rotation.y=rotation*Math.PI/180;
-
-  leftArm.rotation.z=swing;
-  rightArm.rotation.z=-swing-wave;
-  leftLeg.rotation.x=swing;
-  rightLeg.rotation.x=-swing;
-
-  camera.position.set(0,1.8,6/zoom);
-  camera.lookAt(0,0,0);
-
-  renderer.render(scene,camera);
-}
-
-function render() {
-  if(mode==='2d') {
-    if(renderer) renderer.domElement.style.display='none';
-    canvas.style.display='block';
-    draw2D(elapsed);
-  } else {
-    canvas.style.display='none';
-    if(renderer) renderer.domElement.style.display='block';
-    draw3D(elapsed);
-  }
-}
-
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt=Math.min((now-lastTime)/1000,.05);
-  lastTime=now;
-  if(playing) elapsed+=dt*speed;
-
-  $('timeline').value=elapsed%10;
-  $('time').textContent=elapsed.toFixed(2)+'s';
-  render();
-}
-requestAnimationFrame(animate);
-
-function setMode(next) {
-  mode=next;
-  $('twoD').classList.toggle('active',mode==='2d');
-  $('threeD').classList.toggle('active',mode==='3d');
-  $('tab2').classList.toggle('active',mode==='2d');
-  $('tab3').classList.toggle('active',mode==='3d');
-  $('stageLabel').textContent=mode.toUpperCase()+' VIEWPORT';
-
-  if(mode==='3d' && !renderer) {
-    try {
-      init3D();
-      $('status').textContent='3D engine ready';
-    } catch(error) {
-      $('status').textContent='3D engine failed to load';
-      console.error(error);
-    }
-  }
-  resize2D();
-  resize3D();
-  render();
-}
-
-$('twoD').onclick=()=>setMode('2d');
-$('threeD').onclick=()=>setMode('3d');
-$('tab2').onclick=()=>setMode('2d');
-$('tab3').onclick=()=>setMode('3d');
-
-$('play').onclick=()=>{
-  playing=!playing;
-  $('play').textContent=playing?'Ⅱ Pause':'▶ Play';
-};
-
-$('reset').onclick=()=>{
-  elapsed=0;playing=false;
-  $('play').textContent='▶ Play';
-};
-
-$('stop').onclick=()=>{
-  playing=false;elapsed=0;
-  $('play').textContent='▶ Play';
-};
-
-$('timeline').oninput=e=>{
-  elapsed=Number(e.target.value);
-  playing=false;
-  $('play').textContent='▶ Play';
-};
-
-$('speed').oninput=e=>{
-  speed=Number(e.target.value);
-  $('speedValue').textContent=speed.toFixed(1)+'x';
-};
-
-$('zoom').oninput=e=>{
-  zoom=Number(e.target.value);
-  $('zoomValue').textContent=zoom.toFixed(1)+'x';
-};
-
-$('rotation').oninput=e=>{
-  rotation=Number(e.target.value);
-  $('rotationValue').textContent=rotation+'°';
-};
-
-$('position').oninput=e=>position=Number(e.target.value);
-
-$('color').oninput=e=>{
-  color=e.target.value;
-  if(body) body.material.color.set(color);
-};
-
-$('preset').onchange=e=>preset=e.target.value;
-
-document.querySelectorAll('[data-preset]').forEach(btn=>{
-  btn.onclick=()=>{
-    preset=btn.dataset.preset;
-    $('preset').value=preset;
-    document.querySelectorAll('[data-preset]').forEach(b=>
-      b.classList.toggle('active',b===btn)
-    );
-  };
-});
-
-$('save').onclick=()=>{
-  const data={
-    preset,speed,zoom,rotation,position,color,elapsed
-  };
-  const blob=new Blob([JSON.stringify(data,null,2)],{
-    type:'application/json'
-  });
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='ricks-animation-project.json';
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-$('load').onclick=()=>{
-  const file=document.createElement('input');
-  file.type='file';
-  file.accept='.json';
-  file.onchange=async()=>{
-    if(!file.files[0]) return;
-    try {
-      const data=JSON.parse(await file.files[0].text());
-      preset=data.preset||'idle';
-      speed=data.speed??1;
-      zoom=data.zoom??1;
-      rotation=data.rotation??0;
-      position=data.position??0;
-      color=data.color||'#8b75ff';
-      elapsed=data.elapsed||0;
-
-      $('preset').value=preset;
-      $('speed').value=speed;
-      $('zoom').value=zoom;
-      $('rotation').value=rotation;
-      $('position').value=position;
-      $('color').value=color;
-      $('speedValue').textContent=speed.toFixed(1)+'x';
-      $('zoomValue').textContent=zoom.toFixed(1)+'x';
-      $('rotationValue').textContent=rotation+'°';
-      if(body) body.material.color.set(color);
-      $('status').textContent='Project loaded';
-    } catch(error) {
-      alert('Invalid project file');
-    }
-  };
-  file.click();
-};
-
-$('export').onclick=()=>{
-  const source=mode==='2d'?canvas:renderer?.domElement;
-  if(!source) return alert('3D engine is not ready');
-  try {
-    const a=document.createElement('a');
-    a.download='ricks-animation-frame.png';
-    a.href=source.toDataURL('image/png');
-    a.click();
-  } catch(error) {
-    alert('Export failed. Please try again.');
-  }
-};
-
-resize2D();
-setMode('2d');
-</script>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">R</div>
+      <div>
+        RICKS ANIMATION TOOLKIT
+        <small>2D + 3D Creative Studio</small>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="importProjectButton">Import</button>
+      <button id="exportProject" class="primary">Export Project</button>
+      <input
+        type="file"
+        id="importProject"
+        accept=".json,application/json"
+        hidden
+      >
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+
+      <div class="panel-title">SCENE TOOLS</div>
+
+      <div class="tool-list">
+        <button class="tool-button active">🎭 Characters</button>
+        <button class="tool-button">🎬 Animation</button>
+        <button class="tool-button">📷 Camera</button>
+      </div>
+
+      <div class="section">
+        <div class="panel-title">CHARACTERS</div>
+
+        <button id="addCharacter" class="primary full">
+          + Add Character
+        </button>
+
+        <div id="characterList">
+          <div class="empty-state">Loading characters...</div>
+        </div>
+
+        <button id="deleteCharacter" class="danger full">
+          Delete Selected
+        </button>
+      </div>
+
+      <div class="section">
+        <div class="panel-title">EXPORT</div>
+        <button id="exportImage" class="full">
+          Export Scene PNG
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- MAIN CANVAS -->
+    <section class="canvas-area">
+
+      <div class="canvas-toolbar">
+
+        <div class="mode-switch">
+          <button id="mode2D" class="active">2D Editor</button>
+          <button id="mode3D">3D Preview</button>
+        </div>
+
+        <div class="timeline-controls">
+          <button id="playButton" class="primary">▶ Play</button>
+          <button id="pauseButton">Ⅱ Pause</button>
+          <button id="resetButton">↺ Reset</button>
+        </div>
+
+      </div>
+
+      <div class="canvas-container">
+        <canvas id="animationCanvas"></canvas>
+
+        <div class="canvas-status" id="statusText">
+          Initializing editor...
+        </div>
+      </div>
+
+      <section class="timeline">
+
+        <div class="timeline-header">
+          <strong>Animation Timeline</strong>
+          <span style="color:var(--muted);font-size:12px">
+            Live Preview
+          </span>
+        </div>
+
+        <div class="timeline-track">
+          <div class="timeline-clip"></div>
+        </div>
+
+        <div class="empty-state">
+          Timeline controls and keyframe editing will be added in a later version.
+        </div>
+
+      </section>
+
+    </section>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar right-sidebar">
+
+      <div class="panel-title">ANIMATION SETTINGS</div>
+
+      <div class="control-group">
+        <label for="speedControl">Animation Speed</label>
+
+        <input
+          type="range"
+          id="speedControl"
+          min="0.1"
+          max="3"
+          value="1"
+          step="0.1"
+        >
+
+        <div class="control-row">
+          <span>Slow</span>
+          <span id="speedValue">1.0x</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="zoomControl">Camera Zoom</label>
+
+        <input
+          type="range"
+          id="zoomControl"
+          min="0.5"
+          max="2"
+          value="1"
+          step="0.1"
+        >
+
+        <div class="control-row">
+          <span>Zoom out</span>
+          <span id="zoomValue">1.0x</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="rotationControl">Camera Rotation</label>
+
+        <input
+          type="range"
+          id="rotationControl"
+          min="-180"
+          max="180"
+          value="0"
+          step="5"
+        >
+
+        <div class="control-row">
+          <span>-180°</span>
+          <span id="rotationValue">0°</span>
+        </div>
+      </div>
+
+      <div class="panel-title">CHARACTER SETTINGS</div>
+
+      <div class="control-group">
+        <label for="movementControl">Movement Preset</label>
+
+        <select id="movementControl">
+          <option value="idle">Idle / Breathing</option>
+          <option value="walk">Walking</option>
+          <option value="wave">Waving</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="expressionControl">Facial Expression</label>
+
+        <select id="expressionControl">
+          <option value="normal">Normal</option>
+          <option value="happy">Happy</option>
+          <option value="sad">Sad</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="characterColor">Character Skin Colour</label>
+
+        <div class="color-row">
+          <input
+            type="color"
+            id="characterColor"
+            value="#f2c18d"
+          >
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="bodyColor">Character Clothing Colour</label>
+
+        <div class="color-row">
+          <input
+            type="color"
+            id="bodyColor"
+            value="#4f8cff"
+          >
+        </div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <script src="animation.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    document.getElementById("importProjectButton")
+      .addEventListener("click", () => {
+        document.getElementById("importProject").click();
+      });
+  </script>
+
 </body>
 </html>
